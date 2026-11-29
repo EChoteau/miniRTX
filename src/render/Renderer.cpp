@@ -34,6 +34,8 @@ Renderer::Renderer(RenderSettings settings) : settings_(settings) {
         throw std::invalid_argument("Tile size must be positive");
     if (settings_.threadCount == 0)
         throw std::invalid_argument("Thread count must be at least 1");
+    if (settings_.tileCount > static_cast<unsigned>(std::numeric_limits<int>::max()))
+        throw std::invalid_argument("Tile count must fit in an int");
 }
 
 Image Renderer::render(const Scene& scene,
@@ -49,7 +51,10 @@ Image Renderer::render(const Scene& scene,
     const int ts = settings_.tileSize;
     const int tilesX = (settings_.width + ts - 1) / ts;
     const int tilesY = (settings_.height + ts - 1) / ts;
-    const int tileCount = tilesX * tilesY;
+    const int naturalTileCount = tilesX * tilesY;
+    const int tileCount = settings_.tileCount == 0
+                              ? naturalTileCount
+                              : static_cast<int>(settings_.tileCount);
     const int spp = settings_.samplesPerPixel;
 
     // Rend une tuile : RNG propre à la tuile, donc indépendant du thread qui
@@ -58,10 +63,23 @@ Image Renderer::render(const Scene& scene,
         std::mt19937 rng(kBaseSeed + static_cast<unsigned>(tileIndex));
         std::uniform_real_distribution<double> dist(0.0, 1.0);
 
-        const int x0 = (tileIndex % tilesX) * ts;
-        const int y0 = (tileIndex / tilesX) * ts;
-        const int x1 = std::min(x0 + ts, settings_.width);
-        const int y1 = std::min(y0 + ts, settings_.height);
+        int x0 = 0;
+        int y0 = 0;
+        int x1 = settings_.width;
+        int y1 = settings_.height;
+        if (settings_.tileCount == 0) {
+            x0 = (tileIndex % tilesX) * ts;
+            y0 = (tileIndex / tilesX) * ts;
+            x1 = std::min(x0 + ts, settings_.width);
+            y1 = std::min(y0 + ts, settings_.height);
+        } else {
+            y0 = static_cast<int>((static_cast<long long>(tileIndex) *
+                                   settings_.height) /
+                                  tileCount);
+            y1 = static_cast<int>((static_cast<long long>(tileIndex + 1) *
+                                   settings_.height) /
+                                  tileCount);
+        }
 
         for (int y = y0; y < y1; ++y) {
             for (int x = x0; x < x1; ++x) {

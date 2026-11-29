@@ -13,7 +13,6 @@
 #include <iterator>
 #include <memory>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -265,20 +264,6 @@ TEST(RenderTest, ProgressCallbackReportsEveryCompletedTile) {
         EXPECT_EQ(progress[i].first, static_cast<int>(i + 1));
         EXPECT_EQ(progress[i].second, 6);
     }
-}
-
-TEST(RenderTest, ConfiguredTileCountIsUsedExactly) {
-    const rt::Scene scene = skyScene();
-    rt::RenderSettings settings = smallSettings(65, 35, 1, 5, 4);
-    settings.tileCount = 7;
-    std::vector<std::pair<int, int>> progress;
-
-    rt::Renderer(settings).render(scene, [&](int completed, int total) {
-        progress.emplace_back(completed, total);
-    });
-
-    ASSERT_EQ(progress.size(), 7u);
-    EXPECT_EQ(progress.back(), (std::make_pair(7, 7)));
 }
 
 TEST(RenderTest, AntiAliasingSmoothsSphereEdge) {

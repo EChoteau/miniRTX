@@ -27,6 +27,7 @@ void printUsage(const char* program) {
         << "  -s <samples>    Samples per pixel (default: 1)\n"
         << "  -d <depth>      Maximum ray depth (default: 5)\n"
         << "  -t <threads>    Number of threads (default: 1)\n"
+        << "  --no-progress   Disable progress bar\n"
         << "  --help          Show this help\n";
 }
 
@@ -91,6 +92,7 @@ int main(int argc, char** argv) {
         //// PARSING CLI
         std::string scenePath;
         std::string outputPath = "out/output.ppm";
+        bool showProgress = true;
         rt::RenderSettings settings;
 
         scenePath = argv[1];
@@ -99,6 +101,10 @@ int main(int argc, char** argv) {
             if (option == "--help") {
                 printUsage(argv[0]);
                 return 0;
+            }
+            if (option == "--no-progress") {
+                showProgress = false;
+                continue;
             }
             if (i + 1 >= argc)
                 throw std::invalid_argument("missing value for " + option);
@@ -125,8 +131,10 @@ int main(int argc, char** argv) {
         const rt::Scene scene = rt::SceneParser::parseFile(scenePath);
 
         //// RENDERING
-        const rt::Image image =
-            rt::Renderer(settings).render(scene, printProgress);
+        rt::Renderer renderer(settings);
+        const rt::Image image = showProgress
+                                    ? renderer.render(scene, printProgress)
+                                    : renderer.render(scene);
 
         //// SAVE
         image.savePPM(outputPath);

@@ -26,7 +26,7 @@ render() {  # render <scene> <nom_sortie> [options en plus]
     local scene=$1 name=$2; shift 2
     local start end
     start=$(date +%s%N)
-    if "$BIN" "$scene" -o "$OUT/$name.ppm" -w "$W" -h "$H" -s "$S" -t "$T" "$@"; then
+    if "$BIN" "$scene" -o "$OUT/$name.ppm" -w "$W" -h "$H" -s "$S" -t "$T" --no-progress "$@"; then
         end=$(date +%s%N)
         printf '  OK   %-28s %5d ms\n' "$name" $(( (end - start) / 1000000 ))
         if [[ -n "$CONV" ]]; then

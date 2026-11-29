@@ -24,7 +24,7 @@ elif command -v convert >/dev/null 2>&1; then CONV="convert"; fi
 LABELED=()
 render() {  # render <scene> <nom> <légende> [options raytracer]
     local scene=$1 name=$2 label=$3; shift 3
-    if ! "$BIN" "$scene" -o "$OUT/$name.ppm" -w "$W" -h "$H" -t "$T" "$@"; then
+    if ! "$BIN" "$scene" -o "$OUT/$name.ppm" -w "$W" -h "$H" -t "$T" --no-progress "$@"; then
         echo "  FAIL $name"
         return 0
     fi
