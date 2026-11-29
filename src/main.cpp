@@ -2,7 +2,6 @@
 // Rôle : point d'entrée CLI minimal ; le parsing et le rendu seront branchés ici.
 // Responsable : Personne C
 // Dépendances : SceneParser.hpp, Renderer.hpp, Image.hpp
-// TODO : TODO(C): parser les options CLI, mesurer le temps et sauvegarder l'image.
 // CHAÎNE : options CLI -> SceneParser -> Renderer -> Image::savePPM.
 
 #include "render/Renderer.hpp"
@@ -18,10 +17,10 @@ namespace {
 void printUsage(const char* program) {
     std::cout
         << "Usage: " << program
-        << " <scene> -o <output.ppm> [-w <width>] [-h <height>]"
+        << " <scene> [-o <output.ppm>] [-w <width>] [-h <height>] "
            " [-s <samples>] [-d <max-depth>] [-t <threads>]\n"
         << "Options:\n"
-        << "  -o <path>       PPM output path (required)\n"
+        << "  -o <path>       PPM output path (default: out/output.ppm)\n"
         << "  -w <width>      Image width (default: 800)\n"
         << "  -h <height>     Image height (default: 450)\n"
         << "  -s <samples>    Samples per pixel (default: 1)\n"
@@ -74,7 +73,7 @@ int main(int argc, char** argv) {
 
         //// PARSING CLI
         std::string scenePath;
-        std::string outputPath;
+        std::string outputPath = "out/output.ppm";
         rt::RenderSettings settings;
 
         scenePath = argv[1];
@@ -104,9 +103,6 @@ int main(int argc, char** argv) {
                 throw std::invalid_argument("unknown option '" + option + "'");
             }
         }
-
-        if (outputPath.empty())
-            throw std::invalid_argument("missing required option -o");
 
         //// PARSING
         const rt::Scene scene = rt::SceneParser::parseFile(scenePath);

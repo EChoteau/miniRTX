@@ -63,20 +63,6 @@ TEST(ImageTest, StartsWithBlackPixels) {
     expectColor(image.pixel(1, 1), 0.0, 0.0, 0.0);
 }
 
-//TEST(ImageTest, StoresPixelsIndependently) {
-//    rt::Image image(2, 2);
-//    const rt::Color red(1.0, 0.0, 0.0);
-//    const rt::Color blue(0.0, 0.0, 1.0);
-//
-//    image.setPixel(0, 0, red);
-//    image.setPixel(1, 1, blue);
-//
-//    expectColor(image.pixel(0, 0), 1.0, 0.0, 0.0);
-//    expectColor(image.pixel(1, 1), 0.0, 0.0, 1.0);
-//    expectColor(image.pixel(1, 0), 0.0, 0.0, 0.0);
-//    expectColor(image.pixel(0, 1), 0.0, 0.0, 0.0);
-//}
-
 TEST(ImageTest, AcceptsBoundaryCoordinates) {
     rt::Image image(2, 2);
     const rt::Color color(0.25, 0.5, 0.75);
@@ -101,71 +87,6 @@ TEST(ImageTest, RejectsOutOfBoundsCoordinates) {
     EXPECT_THROW(image.pixel(0, 2), std::out_of_range);
 }
 
-//TEST(ImageTest, ExportsPpmHeaderAndPixelOrder) {
-//    const auto path = testPath("header");
-//    removeTestFile(path);
-//    rt::Image image(2, 2);
-//    image.setPixel(0, 0, rt::Color(1.0, 0.0, 0.0));
-//    image.setPixel(1, 0, rt::Color(0.0, 1.0, 0.0));
-//    image.setPixel(0, 1, rt::Color(0.0, 0.0, 1.0));
-//    image.setPixel(1, 1, rt::Color(1.0, 1.0, 1.0));
-//
-//    ASSERT_NO_THROW(image.savePPM(path.string()));
-//    const auto bytes = readBinary(path);
-//    removeTestFile(path);
-//
-//    const std::string header = "P6\n2 2\n255\n";
-//    ASSERT_GE(bytes.size(), header.size() + 2 * 2 * 3);
-//    EXPECT_EQ(std::string(bytes.begin(), bytes.begin() + header.size()), header);
-//    const std::vector<unsigned char> expectedPixels{
-//        255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255};
-//    EXPECT_TRUE(std::equal(expectedPixels.begin(), expectedPixels.end(),
-//                           bytes.begin() + header.size()));
-//}
-
-//TEST(ImageTest, AppliesGammaAndSaturatesPpmComponents) {
-//    const auto path = testPath("gamma");
-//    removeTestFile(path);
-//    rt::Image image(2, 2);
-//    image.setPixel(0, 0, rt::Color(0.5, 0.0, 1.0));
-//    image.setPixel(1, 0, rt::Color(-1.0, 2.0, 0.5));
-//
-//    ASSERT_NO_THROW(image.savePPM(path.string()));
-//    const auto bytes = readBinary(path);
-//    removeTestFile(path);
-//
-//    const std::string header = "P6\n2 2\n255\n";
-//
-//    ASSERT_GE(bytes.size(), header.size() + 2 * 2 * 3);
-//    const auto pixels = bytes.begin() + header.size();
-//    EXPECT_EQ(pixels[0], 186);
-//    EXPECT_EQ(pixels[1], 0);
-//    EXPECT_EQ(pixels[2], 255);
-//    EXPECT_EQ(pixels[3], 0);
-//    EXPECT_EQ(pixels[4], 255);
-//    EXPECT_EQ(pixels[5], 186);
-//}
-
-//TEST(ImageTest, ExportsNonSquareImageInRowMajorOrder) {
-//    const auto path = testPath("rect");
-//    removeTestFile(path);
-//    rt::Image image(3, 2);
-//    image.setPixel(2, 0, rt::Color(1.0, 0.0, 0.0));  // fin de la 1re ligne
-//    image.setPixel(0, 1, rt::Color(0.0, 0.0, 1.0));  // début de la 2e ligne
-//
-//    ASSERT_NO_THROW(image.savePPM(path.string()));
-//    const auto bytes = readBinary(path);
-//    removeTestFile(path);
-//
-//    const std::string header = "P6\n3 2\n255\n";
-//    ASSERT_EQ(bytes.size(), header.size() + 3 * 2 * 3);
-//    EXPECT_EQ(std::string(bytes.begin(), bytes.begin() + header.size()), header);
-//    const auto pixels = bytes.begin() + header.size();
-//    EXPECT_EQ(pixels[6], 255);   // pixel (2,0) : R
-//    EXPECT_EQ(pixels[9], 0);     // pixel (0,1) : R
-//    EXPECT_EQ(pixels[11], 255);  // pixel (0,1) : B
-//}
-
 TEST(ImageTest, ExportsEmptyImageAsBlackPixels) {
     const auto path = testPath("empty");
     removeTestFile(path);
@@ -181,10 +102,26 @@ TEST(ImageTest, ExportsEmptyImageAsBlackPixels) {
                             [](unsigned char value) { return value == 0; }));
 }
 
-TEST(ImageTest, ReportsPpmOpenFailure) {
-    const rt::Image image(1, 1);
-    const auto path = std::filesystem::temp_directory_path() / "missing" / "image.ppm";
+TEST(ImageTest, CreatesParentDirectoryForPpmExport) {
+    const auto directory = std::filesystem::temp_directory_path() / "miniRTX_nested";
+    const auto path = directory / "image.ppm";
+    std::filesystem::remove_all(directory);
 
-    EXPECT_THROW(image.savePPM(path.string()), std::runtime_error);
+    const rt::Image image(1, 1);
+    ASSERT_NO_THROW(image.savePPM(path.string()));
+    EXPECT_TRUE(std::filesystem::exists(path));
+
+    std::filesystem::remove(path);
+    std::filesystem::remove(directory);
 }
 
+TEST(ImageTest, ReportsPpmOpenFailure) {
+    const rt::Image image(1, 1);
+    const auto block = std::filesystem::temp_directory_path() / "miniRTX_blocked.ppm";
+    std::filesystem::remove(block);
+    std::ofstream(block) << "not a directory";
+    const auto path = block / "image.ppm";
+
+    EXPECT_THROW(image.savePPM(path.string()), std::runtime_error);
+    std::filesystem::remove(block);
+}

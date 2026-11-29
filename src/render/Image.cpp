@@ -10,6 +10,7 @@
 #include <iostream>
 
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -63,6 +64,16 @@ Color Image::pixel(int x, int y) const {
 
 /// Écrit l'image au format PPM binaire après clamp, gamma et quantification.
 void Image::savePPM(const std::string& path) const {
+    const std::filesystem::path outputPath(path);
+    const std::filesystem::path parent = outputPath.parent_path();
+    if (!parent.empty()) {
+        std::error_code error;
+        std::filesystem::create_directories(parent, error);
+        if (error) {
+            throw std::runtime_error("Failed to create output directory: " + parent.string());
+        }
+    }
+
     std::ofstream output(path, std::ios::binary);
     if (!output) {
         throw std::runtime_error("Failed to open file for writing: " + path);

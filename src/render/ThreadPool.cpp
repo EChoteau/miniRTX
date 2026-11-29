@@ -2,9 +2,9 @@
 // Rôle : exécution concurrente d'une tâche sur plusieurs workers.
 // Responsable : Personne C
 // Dépendances : ThreadPool.hpp
-// TODO : TODO(C): introduire une file de tâches et synchroniser proprement les workers.
-// CHAÎNE : Renderer fabrique une tâche de tuiles -> ThreadPool la distribue ->
-// chaque worker remonte ses exceptions après join.
+// CHAÎNE DESCENDANTE : Renderer::render -> ThreadPool::run -> tâche de tuiles.
+// CHAÎNE REMONTANTE : exception d'un worker -> ThreadPool::run
+// -> Renderer::render.
 
 #include "render/ThreadPool.hpp"
 
@@ -14,7 +14,7 @@
 
 namespace rt {
 
-// workerCount == 0 est remplacé par 1.
+// Remplace un nombre de workers nul par 1.
 ThreadPool::ThreadPool(unsigned workerCount)
     : workerCount_(std::max(1u, workerCount)) {}
 
@@ -24,7 +24,8 @@ void ThreadPool::run(const std::function<void()>& task) {
     std::exception_ptr firstError;
     std::mutex errorMutex;
 
-    // Chaque worker exécute la tâche et mémorise la première exception levée.
+    // Capture les exceptions pour les relancer après avoir joint tous les
+    // threads.
     auto guarded = [&]() {
         try {
             task();
@@ -34,8 +35,8 @@ void ThreadPool::run(const std::function<void()>& task) {
         }
     };
 
-    // workerCount_ - 1 threads supplémentaires ; le thread appelant est le
-    // dernier worker. Avec 1 worker, aucun thread n'est créé.
+    // Le thread appelant participe aussi : seuls workerCount_ - 1 threads sont
+    // créés.
     std::vector<std::thread> threads;
     threads.reserve(workerCount_ - 1);
     for (unsigned i = 0; i + 1 < workerCount_; ++i)
