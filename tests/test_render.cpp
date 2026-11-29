@@ -13,6 +13,7 @@
 #include <iterator>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -248,6 +249,36 @@ TEST(RenderTest, ImageIsIdenticalWhateverTheThreadCount) {
     const rt::Image t7 = rt::Renderer(smallSettings(96, 54, 4, 5, 7)).render(scene);
     EXPECT_EQ(countDifferentPixels(t1, t4, 0.0), 0);
     EXPECT_EQ(countDifferentPixels(t1, t7, 0.0), 0);
+}
+
+TEST(RenderTest, ProgressCallbackReportsEveryCompletedTile) {
+    const rt::Scene scene = skyScene();
+    rt::RenderSettings settings = smallSettings(65, 35, 1, 5, 4);
+    std::vector<std::pair<int, int>> progress;
+
+    rt::Renderer(settings).render(scene, [&](int completed, int total) {
+        progress.emplace_back(completed, total);
+    });
+
+    ASSERT_EQ(progress.size(), 6u);
+    for (std::size_t i = 0; i < progress.size(); ++i) {
+        EXPECT_EQ(progress[i].first, static_cast<int>(i + 1));
+        EXPECT_EQ(progress[i].second, 6);
+    }
+}
+
+TEST(RenderTest, ConfiguredTileCountIsUsedExactly) {
+    const rt::Scene scene = skyScene();
+    rt::RenderSettings settings = smallSettings(65, 35, 1, 5, 4);
+    settings.tileCount = 7;
+    std::vector<std::pair<int, int>> progress;
+
+    rt::Renderer(settings).render(scene, [&](int completed, int total) {
+        progress.emplace_back(completed, total);
+    });
+
+    ASSERT_EQ(progress.size(), 7u);
+    EXPECT_EQ(progress.back(), (std::make_pair(7, 7)));
 }
 
 TEST(RenderTest, AntiAliasingSmoothsSphereEdge) {

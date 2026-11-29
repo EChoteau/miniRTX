@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <atomic>
 #include <limits>
+#include <mutex>
 #include <random>
 #include <stdexcept>
 
@@ -35,7 +36,8 @@ Renderer::Renderer(RenderSettings settings) : settings_(settings) {
         throw std::invalid_argument("Thread count must be at least 1");
 }
 
-Image Renderer::render(const Scene& scene) const {
+Image Renderer::render(const Scene& scene,
+                       const std::function<void(int, int)>& progressCallback) const {
     // Caméra construite une seule fois.
     const CameraParams& cp = scene.cameraParams();
     const double aspect = static_cast<double>(settings_.width) /
@@ -81,6 +83,8 @@ Image Renderer::render(const Scene& scene) const {
     // Tâche exécutée par chaque worker : prend les tuiles une à une.
     std::atomic<int> nextTile{0};
     std::atomic<bool> failed{false};
+    std::mutex progressMutex;
+    int completedTiles = 0;
 
     auto task = [&]() {
         for (;;) {
@@ -89,6 +93,10 @@ Image Renderer::render(const Scene& scene) const {
             if (i >= tileCount) break;
             try {
                 renderTile(i);
+                if (progressCallback) {
+                    std::lock_guard<std::mutex> lock(progressMutex);
+                    progressCallback(++completedTiles, tileCount);
+                }
             } catch (...) {
                 failed.store(true);  // arrête les autres workers plus tôt
                 throw;               // ThreadPool capture et relance après join

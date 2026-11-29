@@ -7,6 +7,7 @@
 #include "render/Renderer.hpp"
 #include "scene/SceneParser.hpp"
 
+#include <iomanip>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -51,6 +52,22 @@ unsigned parseUnsigned(const std::string& value, const char* option) {
     if (result <= 0)
         throw std::invalid_argument(std::string(option) + " must be positive");
     return static_cast<unsigned>(result);
+}
+
+/// Affiche une barre de progression sur la sortie d'erreur.
+void printProgress(int completed, int total) {
+    constexpr int barWidth = 30;
+    const int percent = completed * 100 / total;
+    const int filled = percent * barWidth / 100;
+
+    std::cerr << "\rRendu [";
+    for (int i = 0; i < barWidth; ++i)
+        std::cerr << (i < filled ? '#' : '-');
+    std::cerr << "] " << std::setw(3) << percent << "% (" << completed << '/'
+              << total << " tuiles)";
+    if (completed == total)
+        std::cerr << '\n';
+    std::cerr << std::flush;
 }
 
 } // namespace
@@ -108,7 +125,8 @@ int main(int argc, char** argv) {
         const rt::Scene scene = rt::SceneParser::parseFile(scenePath);
 
         //// RENDERING
-        const rt::Image image = rt::Renderer(settings).render(scene);
+        const rt::Image image =
+            rt::Renderer(settings).render(scene, printProgress);
 
         //// SAVE
         image.savePPM(outputPath);

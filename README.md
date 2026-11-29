@@ -33,6 +33,7 @@ ctest --test-dir build --output-on-failure
 Options : `-o` sortie PPM (`out/output.ppm` par défaut), `-w` largeur, `-h`
 hauteur (et non l'aide), `-s` échantillons par pixel, `-d` profondeur maximale,
 `-t` nombre de threads. L'aide est demandée uniquement avec `--help`.
+Une barre de progression du rendu s'affiche dans le terminal.
 
 ## Benchmark
 
