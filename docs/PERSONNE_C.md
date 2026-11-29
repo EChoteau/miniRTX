@@ -31,7 +31,7 @@ après les `join`.
 - [x] 3 h : SceneParser.
 - [x] 1 h : CLI.
 - [x] 2 h : tuiles, threads et RNG.
-- [ ] 1 h : benchmark.
+- [x] 1 h : benchmark.
 
 ## Tests à écrire
 
