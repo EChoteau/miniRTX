@@ -4,7 +4,6 @@
 // Rôle : lecture du format texte de scène et diagnostics avec numéro de ligne.
 // Responsable : Personne C
 // Dépendances : Scene.hpp, <stdexcept>, <string>
-// TODO : TODO(C): valider arité, nombres finis, matériaux référencés et directives inconnues.
 
 #include <stdexcept>
 #include <string>
