@@ -30,6 +30,7 @@ répète cela pour chaque pixel ; `Image` stocke puis exporte. Enfin `main` et
 traduit le fichier texte.
 
 Chaque fonction du squelette doit commencer par un TODO qui explique :
+
 1. ses entrées et sa sortie ;
 2. les étapes de calcul dans l'ordre ;
 3. les validations et cas limites ;
@@ -65,8 +66,7 @@ couleurs linéaires non clampées jusqu'à l'export, gamma 2.2 uniquement dans P
 
 - [Personne A](docs/PERSONNE_A.md) : Vec3, rayons, intersections et caméra.
 - [Personne B](docs/PERSONNE_B.md) : matériaux, Phong, ombres et réflexions.
-- [Personne C](docs/PERSONNE_C.md) : image, parsing, rendu parallèle, CLI, CMake
-  et benchmark.
+- [Personne C](docs/PERSONNE_C.md) : image, parsing, rendu parallèle, CLI et benchmark.
 
 Branches recommandées : `feature/a-geometry`, `feature/b-lighting` et
 `feature/c-infra`. Les fichiers partagés (`Scene.hpp`, `Renderer.cpp`,
